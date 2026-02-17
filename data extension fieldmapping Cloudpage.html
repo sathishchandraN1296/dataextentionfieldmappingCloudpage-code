@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Data Extension Field Matcher</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+
+body{
+background:#f4f6f9;
+}
+
+.card{
+border-radius:12px;
+box-shadow:0 4px 20px rgba(0,0,0,.08);
+}
+
+.table thead{
+background:#0d6efd;
+color:#fff;
+}
+
+.match-row{
+background:#e7f1ff;
+}
+
+.no-match{
+color:#dc3545;
+font-weight:500;
+}
+
+</style>
+
+</head>
+
+<body class="container py-5">
+
+<div class="card p-4">
+
+<h3 class="mb-4 text-primary">Data Extension Field Matcher</h3>
+
+
+<form method="post">
+
+<div class="row">
+
+<div class="col-md-4">
+<label>Select Data Extension 1</label>
+<select name="de1" class="form-select">
+
+<option value="">--Select--</option>
+
+<script runat="server">
+
+Platform.Load("core","1");
+
+var filter = {
+Property:"IsPlatformObject",
+SimpleOperator:"equals",
+Value:"false"
+};
+
+var deList = DataExtension.Retrieve(filter);
+
+var selected1 = Request.GetFormField("de1");
+
+for(var i=0;i<deList.length;i++){
+
+var sel="";
+
+if(selected1==deList[i].CustomerKey) sel="selected";
+
+Write('<option value="'+deList[i].CustomerKey+'" '+sel+'>'+deList[i].Name+'</option>');
+
+}
+
+</script>
+
+</select>
+</div>
+
+
+<div class="col-md-4">
+<label>Select Data Extension 2</label>
+<select name="de2" class="form-select">
+
+<option value="">--Select--</option>
+
+<script runat="server">
+
+var selected2=Request.GetFormField("de2");
+
+for(var i=0;i<deList.length;i++){
+
+var sel="";
+
+if(selected2==deList[i].CustomerKey) sel="selected";
+
+Write('<option value="'+deList[i].CustomerKey+'" '+sel+'>'+deList[i].Name+'</option>');
+
+}
+
+</script>
+
+</select>
+</div>
+
+
+<div class="col-md-4">
+<label>Select Data Extension 3</label>
+<select name="de3" class="form-select">
+
+<option value="">--Select--</option>
+
+<script runat="server">
+
+var selected3=Request.GetFormField("de3");
+
+for(var i=0;i<deList.length;i++){
+
+var sel="";
+
+if(selected3==deList[i].CustomerKey) sel="selected";
+
+Write('<option value="'+deList[i].CustomerKey+'" '+sel+'>'+deList[i].Name+'</option>');
+
+}
+
+</script>
+
+</select>
+</div>
+
+</div>
+
+
+<div class="mt-4 text-center">
+<button class="btn btn-primary">Compare Fields</button>
+</div>
+
+</form>
+
+
+<hr>
+
+
+<script runat="server">
+
+Platform.Load("core","1");
+
+var de1=Request.GetFormField("de1");
+var de2=Request.GetFormField("de2");
+var de3=Request.GetFormField("de3");
+
+
+function getFields(deKey){
+
+var arr=[];
+
+if(!deKey) return arr;
+
+try{
+
+var fields=DataExtension.Init(deKey).Fields.Retrieve();
+
+for(var i=0;i<fields.length;i++){
+
+arr.push(fields[i].Name);
+
+}
+
+}catch(e){
+
+Write("<div class='alert alert-danger'>"+String(e)+"</div>");
+
+}
+
+return arr;
+
+}
+
+
+var f1=getFields(de1);
+var f2=getFields(de2);
+var f3=getFields(de3);
+
+
+if(f1.length>0 || f2.length>0 || f3.length>0){
+
+var allFields={};
+
+
+function addFields(list,source){
+
+for(var i=0;i<list.length;i++){
+
+var name=list[i];
+
+var key=name.toLowerCase();
+
+if(!allFields[key]){
+
+allFields[key]={
+name:name,
+de1:false,
+de2:false,
+de3:false
+};
+
+}
+
+allFields[key][source]=true;
+
+}
+
+}
+
+
+addFields(f1,"de1");
+addFields(f2,"de2");
+addFields(f3,"de3");
+
+
+Write('<h5 class="mb-3">Field Comparison Result</h5>');
+
+Write('<table class="table table-bordered">');
+
+Write('<thead><tr>');
+
+if(de1) Write('<th>DE1</th>');
+if(de2) Write('<th>DE2</th>');
+if(de3) Write('<th>DE3</th>');
+
+Write('<th>Match Status</th>');
+
+Write('</tr></thead><tbody>');
+
+
+for(var key in allFields){
+
+var row=allFields[key];
+
+var matchCount=0;
+
+if(row.de1) matchCount++;
+if(row.de2) matchCount++;
+if(row.de3) matchCount++;
+
+
+var matchText="";
+var rowClass="";
+
+
+if(matchCount==3){
+
+matchText="Match All 3";
+rowClass="match-row";
+
+}else if(matchCount==2){
+
+matchText="Match 2 DEs";
+rowClass="match-row";
+
+}else{
+
+matchText="No Match";
+
+}
+
+
+Write('<tr class="'+rowClass+'">');
+
+if(de1) Write('<td>'+(row.de1?row.name:"")+'</td>');
+if(de2) Write('<td>'+(row.de2?row.name:"")+'</td>');
+if(de3) Write('<td>'+(row.de3?row.name:"")+'</td>');
+
+Write('<td>'+(matchCount>=2?
+'<span class="text-success">'+matchText+'</span>'
+:
+'<span class="no-match">'+matchText+'</span>'
+)+'</td>');
+
+Write('</tr>');
+
+}
+
+
+Write('</tbody></table>');
+
+}
+
+</script>
+
+
+</div>
+
+</body>
+
+</html>
